@@ -2,35 +2,22 @@
 test script for IGEV Stereo
 """
 
-from pathlib import Path
+import numpy as np
 
 import stereoigev
+from conftest import make_args, requires_cuda, requires_model
 
 
-def test_all():
-    from argparse import Namespace
-
-    args = Namespace(
-        corr_implementation="reg",
-        corr_levels=2,
-        corr_radius=4,
-        hidden_dims=[128, 128, 128],
-        left_imgs="test-imgs/left/left*.png",
-        max_disp=192,
-        mixed_precision=False,
-        n_downsample=2,
-        n_gru_layers=3,
-        output_directory="./test-output/",
-        restore_ckpt="../stereoigev/models/sceneflow.pth",
-        right_imgs="test-imgs/right/right*.png",
-        save_numpy=True,
-        shared_backbone=False,
-        slow_fast_gru=False,
-        valid_iters=32,
-    )
-
-    Path(args.output_directory).mkdir(exist_ok=True, parents=True)
+@requires_cuda
+@requires_model
+def test_all(tmp_path):
+    args = make_args(output_directory=str(tmp_path / "test-output"))
     print(f"{args=}")
     stereoigev.predict_for_presaved(args)
-    assert Path("./test-output/").is_dir()
-    assert list(Path("./test-output/").glob("*.png"))
+
+    output_directory = tmp_path / "test-output"
+    assert output_directory.is_dir()
+    for stem in ["left_motorcycle", "left_playtablep"]:
+        assert (output_directory / f"{stem}.png").is_file()
+        disparity = np.load(output_directory / f"{stem}.npy")
+        assert disparity.ndim == 2
