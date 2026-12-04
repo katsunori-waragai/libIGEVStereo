@@ -1,8 +1,8 @@
 """
 shared fixtures for stereoigev tests
 
-Tests that need a GPU or the pretrained model are skipped
-when they are not available (run `make download` to get the model).
+Tests that need the pretrained model are skipped when it is not available (run `make download` to get the model).
+Tests that need a GPU are skipped when CUDA is not available; everything else must also pass on CPU only.
 """
 
 from argparse import Namespace
@@ -51,14 +51,22 @@ def make_args(**kwargs) -> Namespace:
 
 @pytest.fixture(scope="session")
 def disparity_calculator():
-    """load the model only once for all tests"""
-    if not torch.cuda.is_available():
-        pytest.skip("CUDA is not available")
+    """load the model only once for all tests (default device: CUDA if available, otherwise CPU)"""
     if not MODEL_PATH.is_file():
         pytest.skip(f"{MODEL_PATH} not found (run `make download`)")
     import stereoigev
 
     return stereoigev.DisparityCalculator(args=make_args())
+
+
+@pytest.fixture(scope="session")
+def cpu_disparity_calculator():
+    """model on CPU, to check that the library works without CUDA"""
+    if not MODEL_PATH.is_file():
+        pytest.skip(f"{MODEL_PATH} not found (run `make download`)")
+    import stereoigev
+
+    return stereoigev.DisparityCalculator(args=make_args(), device="cpu")
 
 
 @pytest.fixture(scope="session")

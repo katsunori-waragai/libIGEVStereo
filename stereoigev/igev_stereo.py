@@ -1,3 +1,5 @@
+import contextlib
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -16,19 +18,15 @@ from stereoigev.submodule import (
     disparity_regression,
 )
 
-try:
-    autocast = torch.cuda.amp.autocast
-except:
 
-    class autocast:
-        def __init__(self, enabled):
-            pass
-
-        def __enter__(self):
-            pass
-
-        def __exit__(self, *args):
-            pass
+def autocast(enabled: bool):
+    """
+    mixed precision context for CUDA.
+    No-op when disabled or when CUDA is not available, so that the model also runs on CPU without warnings.
+    """
+    if enabled and torch.cuda.is_available():
+        return torch.cuda.amp.autocast(enabled=True)
+    return contextlib.nullcontext()
 
 
 class hourglass(nn.Module):

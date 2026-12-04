@@ -59,6 +59,8 @@ make download
 #!/bin/sh
 python3 igev_for_presaved.py --restore_ckpt ./stereoigev/models/sceneflow.pth -l "test/test-imgs/left/left*.png" -r "test/test-imgs/right/right*.png"
 ```
+- CUDA is used if available, otherwise CPU (much slower: about 30 s per image pair of 1.5 Mpixel).
+- Use `--device cpu` (or `CUDA_VISIBLE_DEVICES=""`) to run on CPU even if CUDA is available.
  
 ## how to use the module
 - All you have to know is

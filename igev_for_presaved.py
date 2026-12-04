@@ -25,6 +25,7 @@ def predict_for_presaved(args: argparse.Namespace):
     """
 
     disparity_calculator = stereoigev.DisparityCalculator(args=args)
+    print(f"device: {disparity_calculator.device}")
     output_directory = Path(args.output_directory)
     output_directory.mkdir(exist_ok=True)
 
@@ -37,8 +38,8 @@ def predict_for_presaved(args: argparse.Namespace):
             bgr1 = cv2.imread(str(imfile1))
             bgr2 = cv2.imread(str(imfile2))
 
-            torch_image1 = stereoigev.as_torch_img(bgr1, is_BGR_order=True)
-            torch_image2 = stereoigev.as_torch_img(bgr2, is_BGR_order=True)
+            torch_image1 = stereoigev.as_torch_img(bgr1, is_BGR_order=True, device=disparity_calculator.device)
+            torch_image2 = stereoigev.as_torch_img(bgr2, is_BGR_order=True, device=disparity_calculator.device)
             disparity = disparity_calculator.predict(torch_image1, torch_image2)
             file_stem = Path(imfile1).stem
             filename = output_directory / f"{file_stem}.png"
@@ -72,6 +73,7 @@ if __name__ == "__main__":
     parser.add_argument("-r", "--right_imgs", help="path to all second (right) frames", default="./demo-imgs/*/im1.png")
 
     parser.add_argument("--output_directory", help="directory to save output", default="./demo-output/")
+    parser.add_argument("--device", default=None, help='"cuda" or "cpu" (default: cuda if available, otherwise cpu)')
     parser.add_argument("--mixed_precision", action="store_true", help="use mixed precision")
     parser.add_argument("--valid_iters", type=int, default=32, help="number of flow-field updates during forward pass")
 

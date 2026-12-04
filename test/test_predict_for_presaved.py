@@ -5,10 +5,9 @@ test script for IGEV Stereo
 import numpy as np
 
 import stereoigev
-from conftest import make_args, requires_cuda, requires_model
+from conftest import make_args, requires_model
 
 
-@requires_cuda
 @requires_model
 def test_all(tmp_path):
     args = make_args(output_directory=str(tmp_path / "test-output"))
