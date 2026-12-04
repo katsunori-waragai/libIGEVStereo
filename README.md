@@ -34,10 +34,12 @@ newer version for IGEV
 https://github.com/gangweiX/IGEV-plusplus
 
 ## checked environment
-- NVIDIA Jetson AGX orin
-- Ubuntu 20
-- python3.8
-- docker
+| hardware | OS | python | torch | device | install |
+|---|---|---|---|---|---|
+| NVIDIA Jetson AGX Orin | Ubuntu 20.04 (L4T r35.2.1) | 3.8 | 2.0 | CUDA | docker |
+| x86_64 PC, GeForce RTX 5080 Laptop GPU | Ubuntu 24.04 | 3.12 | 2.15.0+cu132 | CUDA | venv |
+| x86_64 PC (CUDA hidden by `CUDA_VISIBLE_DEVICES=""`) | Ubuntu 24.04 | 3.12 | 2.15.0+cu132 | CPU | venv |
+
 #### Note:
 ZED2i camera with ZED SDK is optional.
 You don't need them to use stereoigev module.
