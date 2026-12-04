@@ -18,26 +18,30 @@ from tqdm import tqdm
 from stereoigev.igev_stereo import IGEVStereo
 from stereoigev.utils import InputPadder
 
-DEVICE = "cuda"
+# Use GPU 0 unless the user selects GPUs (or hides them with CUDA_VISIBLE_DEVICES="").
+os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")
 
-os.environ["CUDA_VISIBLE_DEVICES"] = "0"
+# default device: CUDA if available, otherwise CPU (this library also works without CUDA, only slower)
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 
-def as_torch_img(numpy_img: np.ndarray, is_BGR_order=True):
+def as_torch_img(numpy_img: np.ndarray, is_BGR_order=True, device=None):
     """
     convert numpy_img to torch_image
+
+    device: device of the returned tensor. None means DEVICE (CUDA if available, otherwise CPU).
     """
     if numpy_img.shape[2] == 4:
         numpy_img = numpy_img[:, :, :3]
     if is_BGR_order:
         numpy_img = cv2.cvtColor(numpy_img, cv2.COLOR_BGR2RGB)
     img = torch.from_numpy(numpy_img).permute(2, 0, 1).float()
-    return img[None].to(DEVICE)
+    return img[None].to(device if device is not None else DEVICE)
 
 
-def load_image(imfile: str):
+def load_image(imfile: str, device=None):
     img = np.array(Image.open(imfile)).astype(np.uint8)
-    return as_torch_img(img, is_BGR_order=False)
+    return as_torch_img(img, is_BGR_order=False, device=device)
 
 
 @dataclass
@@ -52,26 +56,38 @@ class DisparityCalculator:
     disparity_calculator = DisparityCalculator(args=args)
 
     predict_by_torch_image(self, torch_image1, torch_image2) -> np.ndarray
+
+    device: "cuda", "cpu", ... None means args.device if given, otherwise DEVICE (CUDA if available, otherwise CPU).
     """
 
     args: argparse.Namespace = field(default=None)
-    model: torch.nn.DataParallel = field(default=None)
+    model: IGEVStereo = field(default=None)
+    device: str = field(default=None)
 
     def __post_init__(self):
-        self.model = torch.nn.DataParallel(IGEVStereo(self.args), device_ids=[0])
-        self.model.load_state_dict(torch.load(self.args.restore_ckpt))
+        if self.device is None:
+            self.device = getattr(self.args, "device", None) or DEVICE
+        self.device = torch.device(self.device)
 
-        self.model = self.model.module
-        self.model.to(DEVICE)
+        # the checkpoint was saved from torch.nn.DataParallel on GPU:
+        # map it to the target device and strip the "module." prefix of the parameter names.
+        state_dict = torch.load(self.args.restore_ckpt, map_location=self.device)
+        prefix = "module."
+        state_dict = {(k[len(prefix) :] if k.startswith(prefix) else k): v for k, v in state_dict.items()}
 
+        self.model = IGEVStereo(self.args)
+        self.model.load_state_dict(state_dict)
+        self.model.to(self.device)
         self.model.eval()
 
     def predict_by_name(self, leftname, rightname) -> np.ndarray:
-        torch_image1 = load_image(leftname)
-        torch_image2 = load_image(rightname)
+        torch_image1 = load_image(leftname, device=self.device)
+        torch_image2 = load_image(rightname, device=self.device)
         return self.predict_by_torch_image(torch_image1, torch_image2)
 
     def predict_by_torch_image(self, torch_image1, torch_image2) -> np.ndarray:
+        torch_image1 = torch_image1.to(self.device)
+        torch_image2 = torch_image2.to(self.device)
         padder = InputPadder(torch_image1.shape, divis_by=32)
         torch_image1, torch_image2 = padder.pad(torch_image1, torch_image2)
         disp = self.model(torch_image1, torch_image2, iters=self.args.valid_iters, test_mode=True)
@@ -81,8 +97,8 @@ class DisparityCalculator:
         return disparity
 
     def predict_by_bgr(self, bgr1: np.ndarray, bgr2: np.ndarray) -> np.ndarray:
-        torch_image1 = as_torch_img(bgr1, is_BGR_order=True)
-        torch_image2 = as_torch_img(bgr2, is_BGR_order=True)
+        torch_image1 = as_torch_img(bgr1, is_BGR_order=True, device=self.device)
+        torch_image2 = as_torch_img(bgr2, is_BGR_order=True, device=self.device)
         return self.predict_by_torch_image(torch_image1, torch_image2)
 
     def predict(self, left, right) -> np.ndarray:
