@@ -38,6 +38,12 @@ https://github.com/gangweiX/IGEV-plusplus
 - Ubuntu 20
 - python3.8
 - docker
+
+also checked on x86_64 PC (without docker)
+- NVIDIA GeForce RTX 5080 Laptop GPU
+- Ubuntu 24.04
+- python3.12
+- torch 2.11.0+cu128
 #### Note:
 ZED2i camera with ZED SDK is optional.
 You don't need them to use stereoigev module.
@@ -46,6 +52,20 @@ You don't need them to use stereoigev module.
 docker_build.sh
 docker_run.sh
 
+## install (x86_64 PC with NVIDIA GPU, without docker)
+The Dockerfile is for Jetson (aarch64) and cannot be used on x86_64 PCs.
+On Ubuntu 24.04, the system python3 has no pip and is externally managed (PEP 668),
+so use [uv](https://docs.astral.sh/uv/) to create a virtual environment.
+
+```commandline
+uv venv .venv
+# RTX 50 series (Blackwell) requires PyTorch built with CUDA 12.8 or later.
+uv pip install --python .venv torch torchvision --index-url https://download.pytorch.org/whl/cu128
+uv pip install --python .venv -e .
+source .venv/bin/activate
+```
+Choose the PyTorch index URL that matches your GPU and driver (see https://pytorch.org/get-started/locally/).
+
 ## download model file 
 Pretrained models can be downloaded from [google drive](https://drive.google.com/drive/folders/1SsMHRyN7808jDViMN1sKz1Nx-71JxUuz?usp=share_link)
 
@@ -53,6 +73,7 @@ or
 ```commandline
 make download
 ```
+`make download` installs [gdown](https://github.com/wkentaro/gdown) (`make install_gdown`) before downloading.
 
 ## sample execution
 ```commandline

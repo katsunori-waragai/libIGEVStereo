@@ -19,7 +19,7 @@ COPY *.py ./
 COPY test/test-imgs/ /root/libIGEVStereo/test/test-imgs/
 COPY test/*.py test/*.sh /root/libIGEVStereo/test/
 RUN python3 -m pip install gdown
-RUN mkdir -p /root/libIGEVStereo/stereoigev/models/ ; cd /root/libIGEVStereo/stereoigev/models/ ; gdown --fuzzy https://drive.google.com/file/d/16e9NR_RfzFdYT5mPaGwpjccplCi82C2e/view?usp=drive_link
+RUN mkdir -p /root/libIGEVStereo/stereoigev/models/ ; cd /root/libIGEVStereo/stereoigev/models/ ; gdown 16e9NR_RfzFdYT5mPaGwpjccplCi82C2e
 COPY pyproject.toml Makefile ./
 COPY *.sh *.json ./
 WORKDIR /root/libIGEVStereo
